@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocMind — Chat With Your Documents</title>
+    <meta name="description" content="Local-first AI document Q&A powered by T-VectorDB and Ollama. Upload PDFs and chat with them privately.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <rect width="28" height="28" rx="8" fill="url(#logo-gradient)"/>
+                        <path d="M8 10h12M8 14h8M8 18h10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="21" cy="18" r="3" fill="white" opacity="0.8"/>
+                        <defs>
+                            <linearGradient id="logo-gradient" x1="0" y1="0" x2="28" y2="28">
+                                <stop stop-color="#7C3AED"/>
+                                <stop offset="1" stop-color="#2563EB"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="logo-text">DocMind</h1>
+                    <span class="logo-sub">Powered by T-VectorDB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept=".pdf,.txt,.docx,.md" multiple hidden>
+                <div class="upload-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <p class="upload-text">Drop files here</p>
+                <p class="upload-sub">PDF, TXT, DOCX, MD</p>
+            </div>
+            <div class="upload-progress" id="uploadProgress" style="display:none">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <p class="progress-text" id="progressText">Processing...</p>
+            </div>
+        </div>
+
+        <!-- Documents List -->
+        <div class="docs-section">
+            <h3 class="section-title">Your Documents</h3>
+            <div class="docs-list" id="docsList">
+                <div class="empty-state" id="emptyDocs">
+                    <p>No documents yet</p>
+                    <p class="text-muted">Upload a file to get started</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="sidebar-footer">
+            <div class="stats-row">
+                <span class="stat-label">Documents</span>
+                <span class="stat-value" id="statDocs">0</span>
+            </div>
+            <div class="stats-row">
+                <span class="stat-label">Chunks indexed</span>
+                <span class="stat-value" id="statChunks">0</span>
+            </div>
+            <div class="stats-row">
+                <span class="stat-label">Engine</span>
+                <span class="stat-value accent">T-VectorDB</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main-content">
+        <!-- Chat Messages -->
+        <div class="chat-container" id="chatContainer">
+            <!-- Welcome Screen -->
+            <div class="welcome" id="welcomeScreen">
+                <div class="welcome-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="url(#welcome-grad)" stroke-width="1.2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                        <defs>
+                            <linearGradient id="welcome-grad" x1="4" y1="2" x2="20" y2="22">
+                                <stop stop-color="#7C3AED"/>
+                                <stop offset="1" stop-color="#06B6D4"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h2>Chat with your documents</h2>
+                <p>Upload PDFs, text files, or docs — then ask anything.<br>
+                   Everything runs locally. Your data never leaves your machine.</p>
+                <div class="welcome-hints">
+                    <div class="hint" onclick="setQuestion('Summarize the key points of the uploaded documents')">
+                        💡 "Summarize the key points"
+                    </div>
+                    <div class="hint" onclick="setQuestion('What are the main conclusions?')">
+                        🔍 "What are the main conclusions?"
+                    </div>
+                    <div class="hint" onclick="setQuestion('Explain this topic in simple terms')">
+                        🧠 "Explain in simple terms"
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages will be appended here -->
+            <div class="messages" id="messages"></div>
+        </div>
+
+        <!-- Source Citations Panel (slides in from right) -->
+        <div class="sources-panel" id="sourcesPanel">
+            <div class="sources-header">
+                <h3>📄 Sources</h3>
+                <button class="close-btn" onclick="closeSources()">✕</button>
+            </div>
+            <div class="sources-list" id="sourcesList"></div>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <textarea
+                    id="chatInput"
+                    placeholder="Ask anything about your documents..."
+                    rows="1"
+                    onkeydown="handleKeyDown(event)"
+                    oninput="autoResize(this)"
+                ></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="input-footer">
+                100% local · Qwen 3.5 LLM · T-VectorDB TurboQuant · Zero cloud
+            </p>
+        </div>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
